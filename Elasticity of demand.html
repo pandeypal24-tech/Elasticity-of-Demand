@@ -1,0 +1,268 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Elasticity of Demand Explorer</title>
+<style>
+* { box-sizing: border-box; }
+body{
+    margin:0;
+    font-family:Arial, Helvetica, sans-serif;
+    background:#f5f7fb;
+    color:#222;
+}
+header{
+    background:#1f4e79;
+    color:white;
+    padding:18px;
+    text-align:center;
+}
+.container{
+    display:flex;
+    gap:20px;
+    padding:20px;
+}
+.panel{
+    background:white;
+    border-radius:10px;
+    padding:18px;
+    box-shadow:0 2px 8px rgba(0,0,0,.08);
+}
+.left{
+    flex:1;
+}
+.right{
+    flex:1.2;
+}
+label{
+    display:block;
+    margin-top:14px;
+    font-weight:bold;
+}
+input{
+    width:100%;
+    padding:10px;
+    margin-top:6px;
+    font-size:16px;
+}
+button{
+    margin-top:18px;
+    padding:12px;
+    width:100%;
+    border:none;
+    border-radius:8px;
+    background:#1f4e79;
+    color:white;
+    font-size:16px;
+    cursor:pointer;
+}
+button:hover{
+    background:#173a5b;
+}
+.result{
+    margin-top:10px;
+    padding:14px;
+    background:#eef7ff;
+    border-radius:8px;
+}
+.formula{
+    margin-top:10px;
+    background:#f8f8f8;
+    padding:10px;
+    border-left:4px solid #1f4e79;
+}
+.warning{
+    color:#b00020;
+    margin-top:10px;
+}
+canvas{
+    width:100%;
+    height:250px;
+    border:1px solid #ddd;
+    border-radius:8px;
+    margin-top:15px;
+}
+.reflect{
+    margin-top:18px;
+    background:#fff7e6;
+    padding:12px;
+    border-radius:8px;
+}
+ul{
+    padding-left:20px;
+}
+@media(max-width:800px){
+.container{
+flex-direction:column;
+}
+}
+</style>
+</head>
+<body>
+<header>
+<h2>Elasticity of Demand Explorer</h2>
+<p>Principles of Economics (BCOM)</p>
+</header>
+<div class="container">
+<div class="panel left">
+<label>Initial Price (₹)</label>
+<input id="p1" type="number" value="20">
+<label>New Price (₹)</label>
+<input id="p2" type="number" value="25">
+<label>Initial Quantity Demanded</label>
+<input id="q1" type="number" value="100">
+<label>New Quantity Demanded</label>
+<input id="q2" type="number" value="80">
+<button onclick="calculate()">Calculate Elasticity</button>
+<button onclick="scenario()">Try this scenario</button>
+<div id="message" class="warning"></div>
+</div>
+<div class="panel right">
+<div class="result">
+<h3>Result</h3>
+<div id="answer">
+Enter values and press Calculate.
+</div>
+<div class="formula" id="formula">
+Formula:
+Elasticity =
+Percentage change in Quantity Demanded ÷ Percentage change in Price
+(using the midpoint method).
+</div>
+<div class="reflect" id="reflect">
+Reflective question will appear here.
+</div>
+<h3>Common Misreadings</h3>
+<ul>
+<li>Elasticity shows responsiveness, not whether demand rises or falls overall.</li>
+<li>A large elasticity does not mean the product sells the most units.</li>
+<li>Elasticity depends on the data used and can change over different price ranges.</li>
+</ul>
+</div>
+<canvas id="chart" width="500" height="250"></canvas>
+</div>
+</div>
+<script>
+const canvas=document.getElementById("chart");
+const ctx=canvas.getContext("2d");
+drawChart(20,25,100,80);
+function safeNumber(id){
+let v=parseFloat(document.getElementById(id).value);
+if(!isFinite(v)) return null;
+return v;
+}
+function calculate(){
+let p1=safeNumber("p1");
+let p2=safeNumber("p2");
+let q1=safeNumber("q1");
+let q2=safeNumber("q2");
+let msg=document.getElementById("message");
+msg.innerHTML="";
+if([p1,p2,q1,q2].includes(null)){
+showError("Please enter valid numbers.");
+return;
+}
+if(p1<=0||p2<=0||q1<=0||q2<=0){
+showError("Prices and quantities must be greater than zero.");
+drawChart(p1,p2,q1,q2);
+return;
+}
+const avgQ=(q1+q2)/2;
+const avgP=(p1+p2)/2;
+if(avgQ===0 || avgP===0){
+showError("Cannot calculate because the midpoint becomes zero.");
+drawChart(p1,p2,q1,q2);
+return;
+}
+const pctQ=(q2-q1)/avgQ;
+const pctP=(p2-p1)/avgP;
+if(Math.abs(pctP)<1e-12){
+document.getElementById("answer").innerHTML=
+"<strong>Elasticity:</strong> Not defined because the price did not change.";
+document.getElementById("reflect").innerHTML=
+"<strong>Reflect:</strong> If the price stays the same, what other factors could explain a change in quantity demanded?";
+drawChart(p1,p2,q1,q2);
+return;
+}
+let e=Math.abs(pctQ/pctP);
+if(!isFinite(e)){
+showError("Unable to calculate elasticity.");
+drawChart(p1,p2,q1,q2);
+return;
+}
+if(e>1000000) e=1000000;
+let type="";
+if(e>1)
+type="Elastic Demand";
+else if(Math.abs(e-1)<0.05)
+type="Unit Elastic";
+else
+type="Inelastic Demand";
+document.getElementById("answer").innerHTML=
+"<h2>"+e.toFixed(2)+"</h2>" +
+"<strong>"+type+"</strong><br><br>" +
+"Plain language: A 1% change in price is associated with about <strong>"+e.toFixed(2)+"%</strong> change in quantity demanded.";
+document.getElementById("reflect").innerHTML=
+"<strong>Reflect:</strong> If this product has an elasticity of <b>"+e.toFixed(2)+"</b>, would increasing the price likely cause a small or large change in quantity demanded? Why?";
+drawChart(p1,p2,q1,q2);
+}
+function showError(text){
+document.getElementById("answer").innerHTML="<strong>Result unavailable</strong>";
+document.getElementById("reflect").innerHTML=
+"<strong>Reflect:</strong> Which input prevented the calculation, and how would correcting it change the result?";
+document.getElementById("message").innerHTML=text;
+}
+function scenario(){
+document.getElementById("p1").value=40;
+document.getElementById("p2").value=50;
+document.getElementById("q1").value=500;
+document.getElementById("q2").value=350;
+calculate();
+}
+function drawChart(p1,p2,q1,q2){
+ctx.clearRect(0,0,canvas.width,canvas.height);
+ctx.beginPath();
+ctx.moveTo(50,20);
+ctx.lineTo(50,220);
+ctx.lineTo(460,220);
+ctx.stroke();
+ctx.font="14px Arial";
+ctx.fillText("Quantity",220,245);
+ctx.save();
+ctx.translate(15,150);
+ctx.rotate(-Math.PI/2);
+ctx.fillText("Price",0,0);
+ctx.restore();
+if([p1,p2,q1,q2].some(v=>!isFinite(v)||v<=0)) return;
+let maxQ=Math.max(q1,q2)*1.2;
+let maxP=Math.max(p1,p2)*1.2;
+function X(q){
+return 50+(q/maxQ)*380;
+}
+function Y(p){
+return 220-(p/maxP)*180;
+}
+ctx.beginPath();
+ctx.moveTo(X(q1),Y(p1));
+ctx.lineTo(X(q2),Y(p2));
+ctx.strokeStyle="#d62828";
+ctx.lineWidth=3;
+ctx.stroke();
+ctx.fillStyle="#d62828";
+ctx.beginPath();
+ctx.arc(X(q1),Y(p1),5,0,Math.PI*2);
+ctx.fill();
+ctx.beginPath();
+ctx.arc(X(q2),Y(p2),5,0,Math.PI*2);
+ctx.fill();
+ctx.fillStyle="black";
+ctx.fillText("Initial",X(q1)-15,Y(p1)-10);
+ctx.fillText("New",X(q2)-10,Y(p2)-10);
+ctx.strokeStyle="black";
+ctx.lineWidth=1;
+}
+calculate();
+</script>
+</body>
+</html>
